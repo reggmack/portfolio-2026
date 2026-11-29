@@ -61,6 +61,22 @@ PAGES = [
      'A five-step plan for auditing, fixing and monitoring accessibility across Hilton’s product teams, with monthly scans and reporting up to executives.'),
 ]
 MENU_ID = '19:8081'
+
+# Mockups in the work samples are drawings of UI. Where a sample shows the *fixed* version,
+# expose the controls the way the fix describes (desktop layer IDs; mobile twins are paired).
+MOCKUP_GROUPS = {
+    # CVS "AFTER" card: the time slots are a radio group labelled "Time"; 9:20 is picked, Full is unavailable
+    '14:2830': {'label': '14:2840', 'role': 'radiogroup',
+                'members': ['14:2841', '14:2842', '14:2843', '14:2844', '14:2845',
+                            '14:2846', '14:2847', '14:2848', '14:2849']},
+}
+MOCKUP_ROLES = {
+    '14:2842': {'role': 'radio', 'aria-checked': 'false'},
+    '14:2845': {'role': 'radio', 'aria-checked': 'true'},
+    '14:2847': {'role': 'radio', 'aria-checked': 'false'},
+    '14:2849': {'role': 'radio', 'aria-checked': 'false', 'aria-disabled': 'true'},
+}
+MOCKUP_DECOR = {'14:2841', '14:2843', '14:2844', '14:2846', '14:2848'}
 SITE_URL = 'https://reggmack.github.io/portfolio-2026/'
 RESUME_PDF = 'RMCResume.pdf'   # Download PDF buttons on the Resume page
 
@@ -225,6 +241,22 @@ def node_css(n, p, bp):
         s['align-items'] = CROSS.get(n['cross'], 'flex-start')
     elif kids(n) and not is_text and not img:
         s['position'] = 'relative'
+    if (n.get('layout') == 'HORIZONTAL' and n.get('wrap') != 'WRAP' and len(kids(n)) >= 4
+            and not n.get('_table_row') and not is_card_row(n) and n['main'] != 'SPACE_BETWEEN'
+            and all(k.get('sizeH') != 'FIXED' for k in kids(n))):
+        s['flex-wrap'] = 'wrap'
+        if n['gap']:
+            s['gap'] = px(n['gap'])
+    if bp == 'd' and is_two_column(n):
+        s['flex-wrap'] = 'wrap'
+        s['gap'] = '32px %s' % px(n['gap'])
+    if bp == 'd' and is_card_row(n):
+        for k in ('flex-direction', 'justify-content', 'flex-wrap'):
+            s.pop(k, None)
+        s['display'] = 'grid'
+        # columns never narrower than 90% of the Figma card (max 240px), so the designed size keeps its column count
+        s['grid-template-columns'] = 'repeat(auto-fit, minmax(%s, 1fr))' % px(min(240, int(kids(n)[0]['w'] * 0.9)))
+        s['align-items'] = 'start' if n['cross'] == 'MIN' else 'stretch'
     # ---- size / position inside the parent
     W, H = n.get('w', 0), n.get('h', 0)
     sh, sv = n.get('sizeH'), n.get('sizeV')
@@ -239,6 +271,16 @@ def node_css(n, p, bp):
             if sh == 'FILL':
                 s['flex'] = '1 1 0'
                 s['min-width'] = '0'
+            elif sh == 'FIXED' and p.get('wrap') == 'WRAP' and W > 120 and not img:
+                # card in a wrapping grid: same number per row as in Figma, sharing the row width
+                gap = p['gap']
+                per_row = max(1, int((inner_w + gap) / (W + gap) + 0.02))   # how many fit, as in Figma
+                if per_row * (W + gap) - gap >= inner_w * 0.9:
+                    s['flex'] = '1 1 calc((100%% - %spx) / %d)' % (num((per_row - 1) * gap), per_row)
+                else:
+                    s['flex'] = '0 1 ' + px(W)   # cards don't fill the row in Figma: keep their width
+                # never narrower than 85% of the Figma card (max 240px): fewer per row on small screens instead
+                s['min-width'] = 'min(100%%, %s)' % px(min(240, W * 0.85))
             elif sh == 'FIXED':
                 if W > 120 and not img:
                     s['flex'] = '0 1 ' + px(W)
@@ -250,7 +292,12 @@ def node_css(n, p, bp):
                     if img:
                         s['width'] = px(W)
             else:
-                s['flex'] = '0 1 auto' if is_text else '0 0 auto'
+                wrapping = p.get('wrap') == 'WRAP'
+                s['flex'] = '0 1 auto' if (is_text or (kids(n) and not wrapping)) else '0 0 auto'
+                if kids(n) and not is_text and not wrapping and has_fixed_desc(n):
+                    s['min-width'] = '0'   # may shrink below its fixed-width child (which then wraps)
+                if p.get('wrap') == 'WRAP' and not is_text:
+                    s['max-width'] = '100%'
             if sv == 'FILL':
                 s['align-self'] = 'stretch'
             elif sv == 'FIXED' and not is_text:
@@ -267,6 +314,8 @@ def node_css(n, p, bp):
             elif sh == 'FIXED':
                 s['width'] = px(W)
                 s['max-width'] = '100%'
+            elif not is_text and kids(n):
+                s['max-width'] = '100%'   # hug box: never wider than its parent (WCAG 1.4.10 reflow)
             if sv == 'FILL':
                 s['flex'] = '1 1 0'
             elif sv == 'FIXED' and not is_text:
@@ -283,6 +332,15 @@ def node_css(n, p, bp):
         s['width'] = px(W)
         if not is_text and not img:
             s['height'] = px(H)
+    if p is not None and bp == 'd' and is_card_row(p):
+        for k in ('width', 'flex', 'max-width'):
+            s.pop(k, None)
+        s['min-width'] = '0'
+    if p is not None and bp == 'd' and is_two_column(p):
+        # wraps under its neighbour once it would get narrower than this
+        s['min-width'] = 'min(100%%, %dpx)' % (320 if W >= 400 else min(int(W), 240))
+        if W >= max(k['w'] for k in kids(p)):
+            s['flex'] = '1 1 320px'   # the wider column fills what's left, so sub-pixel rounding can't force a wrap
     if img:
         h = next(f for f in n['fills'] if f['type'] == 'IMAGE')
         s['object-fit'] = 'contain' if h.get('scaleMode') == 'FIT' else 'cover'
@@ -340,6 +398,8 @@ def node_css(n, p, bp):
         s['overflow-x'] = 'auto'
     elif (n.get('clip') and not n.get('layout') and kids(n)) or (img and r):
         s['overflow'] = 'hidden'
+    elif n.get('clip') and r and fill_touches_edge(n):
+        s['overflow'] = 'clip'   # rounded corners clip the filled child, as Figma does
     if bp == 'm' and n.get('_order') is not None:
         s['order'] = str(n['_order'])
     if n.get('rotation'):
@@ -351,13 +411,67 @@ def node_css(n, p, bp):
             s.update(font_css(base_seg(n)))
         if not n['text'].strip():
             s['min-height'] = px(H)
-        if segs and single_line(n) and (n.get('autoResize') == 'WIDTH_AND_HEIGHT' and W < 300 or
-                                        (p is not None and not p.get('layout'))):
+        if segs and single_line(n) and p is not None and not p.get('layout'):
             s['white-space'] = 'nowrap'
         al = {'CENTER': 'center', 'RIGHT': 'right', 'JUSTIFIED': 'justify'}.get(n.get('align'))
         if al:
             s['text-align'] = al
     return s
+
+def is_chip(p):
+    """A pill/tag frame that hugs one text label: its text never wraps."""
+    if not p or not p.get('layout') or p.get('sizeH') == 'FIXED' or p.get('_in_wrap'):
+        return False   # chips in a wrapping list may wrap their text on very narrow screens
+    ks = kids(p)
+    painted = solid_bg(p) or p.get('strokes')
+    return painted and len([k for k in ks if k['type'] == 'TEXT']) == 1 and len(ks) <= 2
+
+def fill_touches_edge(n):
+    """A child with a fill or image sits against the frame's edge (so it covers the rounded corner)."""
+    sw = n.get('strokeWeight') if isinstance(n.get('strokeWeight'), (int, float)) else 0
+    for c in kids(n):
+        painted = has_image(c) or any(f.get('visible', True) and f['type'] == 'SOLID'
+                                      for f in (c.get('fills') if isinstance(c.get('fills'), list) else []))
+        if not painted or c['type'] == 'TEXT':
+            continue
+        tol = sw + 0.6
+        if (c['x'] - n['x'] <= tol or c['y'] - n['y'] <= tol or
+                n['x'] + n['w'] - c['x'] - c['w'] <= tol or n['y'] + n['h'] - c['y'] - c['h'] <= tol):
+            return True
+    return False
+
+def has_fixed_desc(n):
+    for c in kids(n):
+        if c.get('sizeH') == 'FIXED' and c.get('w', 0) > 120 or has_fixed_desc(c):
+            return True
+    return False
+
+def is_two_column(n):
+    """A side-by-side pair of wide columns (title | body, main | sidebar)."""
+    if n.get('layout') != 'HORIZONTAL' or n.get('wrap') == 'WRAP' or n['main'] == 'SPACE_BETWEEN':
+        return False
+    ks = kids(n)
+    return len(ks) == 2 and all(k['w'] >= 300 for k in ks) and n['gap'] >= 40
+
+def mark_wrap_children(n):
+    if is_table(n):
+        for r in kids(n):
+            r['_table_row'] = True
+    for c in n.get('children', []):
+        if n.get('wrap') == 'WRAP':
+            c['_in_wrap'] = True
+        mark_wrap_children(c)
+
+def is_card_row(n):
+    """A horizontal row of 3+ same-width cards (pillars, certificate cards, summary strip, outcomes)."""
+    if n.get('layout') != 'HORIZONTAL' or n.get('wrap') == 'WRAP':
+        return False
+    ks = kids(n)
+    if len(ks) < 3 or any(k['type'] not in ('FRAME', 'INSTANCE') for k in ks):
+        return False
+    if any(abs(k['w'] - ks[0]['w']) > 2 or k['w'] < 200 for k in ks):
+        return False
+    return all(solid_bg(k) or k.get('strokes') for k in ks)
 
 def single_line(n):
     g = base_seg(n)
@@ -651,7 +765,8 @@ def is_table(n):
             return False
         if any(abs(a['w'] - b) > 3 for a, b in zip(cs, w0)):
             return False
-    return True
+    # a two-column list of rows (number + text) is a list, not a table, unless it has a header row
+    return k >= 3 or bool(header_row(rows[0]))
 
 def header_row(row):
     ts = texts_in(row)
@@ -718,7 +833,7 @@ def _emit(d, pd, m, pm, ctx, tag=None, extra_cls='', extra_attrs=''):
     page = ctx.page
 
     # --- decorative pieces
-    deco = 'decorative' in n['name'].lower() or n['name'] in ('Divider', 'Spacer', 'Bar', 'Current page dot')
+    deco = 'decorative' in n['name'].lower() or n['name'] in ('Divider', 'Spacer', 'Bar', 'Current page dot')         or bool(d and d['id'] in MOCKUP_DECOR)
 
     # --- images
     if has_image(n) and not kids(n):
@@ -737,12 +852,20 @@ def _emit(d, pd, m, pm, ctx, tag=None, extra_cls='', extra_attrs=''):
             cls, src, esc(alt), w, hh, lazy)
     if t == 'VECTOR':
         src = '../' * page.depth + 'assets/img/' + vector_png(n)
+        if deco:
+            return '<img class="%s" src="%s" alt="" aria-hidden="true" width="%s" height="%s">' % (cls, src, num(n['w']), num(n['h']))
         return '<img class="%s" src="%s" alt="" width="%s" height="%s">' % (cls, src, num(n['w']), num(n['h']))
 
     # --- text
     if t == 'TEXT':
-        if d and d.get('sizeH') == 'FIXED' and single_line(d) and d['segs']:
+        if d and d['segs'] and single_line(d) and d.get('autoResize') == 'WIDTH_AND_HEIGHT' and d['w'] < 300                 and is_chip(pd) and pd.get('layout') and (not m or single_line(m)):
+            cls += ' nw-chip'
+        elif d and d['segs'] and single_line(d) and (d.get('sizeH') == 'FIXED' or d.get('autoResize') == 'WIDTH_AND_HEIGHT'):
             cls += ' nw-wide'
+        if n.get('segs') and base_seg(n)['font'].startswith('Roboto Mono'):
+            cls += ' code'
+        if d and d.get('autoResize') != 'WIDTH_AND_HEIGHT':
+            cls += ' slack'   # fixed-width text gets 1px of line room (base.css)
         return emit_text(d, m, cls, ctx, tag)
 
     # --- mobile menu button
@@ -760,6 +883,11 @@ def _emit(d, pd, m, pm, ctx, tag=None, extra_cls='', extra_attrs=''):
         act = act or ('page', 'home')
         if act[0] == 'page':
             act = ('page', 'home')
+    if not act and n['name'] == 'Next case study':
+        titles = [t['text'] for t in texts_in(n)]
+        target = next((f for (_, _, f, _, title, _) in PAGES for t in titles if title.split(' | ')[0] == t), None)
+        if target:
+            act = ('page', target)
     if not act and n['name'].startswith('Button /'):
         label = ' '.join(x['text'] for x in texts_in(n))
         if label in TEXT_LINKS:
@@ -790,9 +918,11 @@ def _emit(d, pd, m, pm, ctx, tag=None, extra_cls='', extra_attrs=''):
         cls += ' site-nav'
     a = ''
     if deco and not kids(n):
-        a = ' aria-hidden="true"'
+        a = ' aria-hidden="true"'   # includes mockup shapes listed in MOCKUP_DECOR
     elif 'decorative' in n['name'].lower():
         a = ' aria-hidden="true"'
+    if not n.get('layout') and kids(n) and n.get('w', 0) >= 200 and not has_image(n):
+        cls += ' mockup'
     if n['name'].startswith('Table scroll region'):
         a = ' role="region" tabindex="0"'
         lab = n.get('_label')
@@ -851,10 +981,27 @@ def emit_children(d, m, ctx, override=None, child_tag=None):
                     x['_label'] = tid
             if isinstance(k, tuple):
                 b['_label'] = tid
+    group = MOCKUP_GROUPS.get(d['id']) if d else None
+    if group:
+        lab = next((x for x, y, kk in pairs if x and x['id'] == group['label']), None)
+        if lab:
+            lab['_id'] = ctx.page.new_id('group-label')
+            for x, y, kk in pairs:
+                if y and x and x['id'] == group['label']:
+                    y['_id'] = lab['_id']
     out = []
+    in_group = False
     i = 0
     while i < len(pairs):
         a, b, k = pairs[i]
+        member = bool(group and a and a['id'] in group['members'])
+        if member and not in_group:
+            out.append('<div class="mockup-group" role="%s"%s>' % (
+                group['role'], (' aria-labelledby="%s"' % lab['_id']) if lab else ''))
+            in_group = True
+        elif in_group and not member:
+            out.append('</div>')
+            in_group = False
         # work sample figure: framed sample followed by its caption text
         if a and ctx.section == 'What I did' and a['type'] == 'FRAME' and \
                 str(alt_of(a) or '').startswith(('Recreated', 'Audit')) and i + 1 < len(pairs) and \
@@ -865,6 +1012,8 @@ def emit_children(d, m, ctx, override=None, child_tag=None):
             continue
         out.append(emit_pair(a, d, b, m, ctx, k, child_tag))
         i += 1
+    if in_group:
+        out.append('</div>')
     return ''.join(out)
 
 def emit_ol_rows(d, pd, m, pm, ctx):
@@ -982,6 +1131,9 @@ def emit_text(d, m, cls, ctx, tag=None):
     if ctx.dl and not tag:
         tag = 'dt' if raw.upper() == raw else 'dd'
     tag = tag or ('span' if ctx.inter else 'p')
+    roles = MOCKUP_ROLES.get(d['id']) if d else None
+    if roles:
+        hidden += ''.join(' %s="%s"' % kv for kv in roles.items())
     if n['name'] == 'Scroll hint':
         cls += ' scroll-hint'
     return '<%s class="%s"%s%s>%s</%s>' % (tag, cls, id_attr, hidden, inner, tag)
@@ -1084,7 +1236,7 @@ def find_parent_card(n):
     return PARENTS.get(n['id'])
 
 def index_parents(n, card=None):
-    if n.get('reactions'):
+    if n.get('reactions') or n['name'] == 'Next case study':
         card = n
     for c in n.get('children', []):
         if card:
@@ -1370,6 +1522,8 @@ def write_css():
     open(os.path.join(ROOT, 'assets', 'css', 'generated.css'), 'w', encoding='utf8').write('\n'.join(out) + '\n')
 
 def main():
+    for f in TREE['frames']:
+        mark_wrap_children(f['tree'])
     crop_vectors()
     for spec in PAGES:
         page, root_cls, body, dialogs, title, desc = emit_page(spec)

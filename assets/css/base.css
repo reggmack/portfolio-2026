@@ -69,6 +69,9 @@ main:focus { outline: none; }
 :focus-visible { outline: 3px solid var(--accent-text); outline-offset: 2px; }
 :focus:not(:focus-visible) { outline: none; }
 footer :focus-visible { outline-color: var(--accent); }
+/* A focused link or button paints above the next section, so its ring is never covered
+   (e.g. "Back to case studies" sits flush against the hero below it). */
+a:focus-visible:not(.stretch):not(.skip-link), button:focus-visible:not(.stretch) { position: relative; z-index: 2; }
 .table-scroll:focus-visible { outline-offset: 4px; }
 
 /* ---------- Buttons (Interaction states sheet) */
@@ -164,5 +167,18 @@ footer a { padding-block: 8px; margin-block: -8px; }
 @media (min-width: 1360px) { .nw-wide { white-space: nowrap; } }
 
 /* Figma breaks a line only when the text is wider than its box; Chrome can break
-   at an exact fit because of sub-pixel rounding. One extra pixel of line room avoids that. */
-p, h1, h2, h3, h4, dt, dd, figcaption { margin-inline-end: -1px; }
+   at an exact fit because of sub-pixel rounding. Fixed-width text gets one extra pixel of
+   line room (only fixed-width text: on hug-sized text it would shrink the box). */
+.slack { margin-inline-end: -1px; }
+
+/* Fixed-size drawings in the work samples (phone mockups, screenshots with markers)
+   scale down on very small screens instead of being cut off (WCAG 1.4.10). */
+@media (max-width: 359.98px) { .mockup { zoom: 0.82; } }
+
+/* Chip labels stay on one line, except on very small screens where they may wrap. */
+@media (min-width: 360px) { .nw-chip { white-space: nowrap; } }
+/* Code samples: long tokens break inside the code box instead of running out of it. */
+.code { overflow-wrap: anywhere; }
+
+/* Wrapper that gives mockup controls a group role without changing their layout. */
+.mockup-group { display: contents; }

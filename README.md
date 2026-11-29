@@ -42,7 +42,17 @@ Hand-written files: `assets/css/base.css` (reset, focus ring, hover/pressed stat
 - `tools/measure.sh <page> <1440|390> <d|m> <frame id>`: lists layers whose rendered box differs from Figma by more than 3px.
 - `tools/shoot.sh <page> <width> <height> <out.png>` and `tools/cmp.sh`: full-page screenshots and side-by-side comparisons with the Figma shots.
 
+- `node --experimental-websocket tools/layoutcheck.mjs <page>`: checks 13 widths (1440 down to 320) for sideways scrolling,
+  text running out of its box, and space between project cards when hovered/focused (WCAG 1.4.10 reflow).
+- `node --experimental-websocket tools/keytest.mjs <page> <dialog id>`: real Tab / Shift+Tab / Escape presses in a dialog.
+- `node --experimental-websocket tools/why.mjs <page> <width> "<text>" | --widest`: explains an overflow (box chain).
+- `node --experimental-websocket tools/axtree.mjs <page> "<css selector>"`: what Chrome exposes to screen readers (role, name, states).
+- `node --experimental-websocket tools/focusshot.mjs <page> "<text>" <out.png> [width]`: Tabs to an element and screenshots its focus ring.
+
 Rebuild without `FIGMA_DEBUG` before publishing.
+
+The local `figma-export/figma-tree.json` also carries the Figma edits from 2026-11-29 (case-study grid gap 48,
+mobile row gap 48, "How I work" titles that wrap), so it matches the Figma file without a re-export.
 
 ## Deploy (GitHub Pages)
 
