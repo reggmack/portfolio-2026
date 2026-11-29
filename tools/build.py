@@ -15,6 +15,7 @@ yellow build notes (landmarks, lists, dialogs, tables, figure, dl, ol).
 Hand-written styles (reset, focus, hover/pressed states, dialogs, menu)
 live in assets/css/base.css.
 """
+import base64
 import difflib
 import html
 import json
@@ -91,6 +92,7 @@ IMAGES = {
     'ffca0a355c': 'thumb-hyatt.png', '047a4ba764': 'thumb-cvs.png',
     '0168607c30': 'thumb-hilton.png', 'c9cdd516e1': 'thumb-ai-audit.png',
     'f9af60fed7': 'thumb-hilton-plan.png', '47fa9c144d': 'cpwa.png',
+    'ec478706ef': 'thumb-ai-audit.png',   # AI audit preview, refreshed in Figma 2026-11-29 (old: c9cdd516e1)
     '064848663f': 'was.png', '86ca991990': 'cpacc.png',
     '1ff0d0c96f': 'trusted-tester.png', 'f7fabfc7e4': 'badge-ms-70-480.png',
     'a1ae645f16': 'diploma-2011-web-development.png',
@@ -99,6 +101,19 @@ IMAGES = {
     '8b3ad01c0c': 'diploma-2003-graphic-design.png',
     '2f43768642': 'gemini-output.png',
 }
+def image_file(h):
+    """File for an image fill. Images not in IMAGES (e.g. a refreshed preview in a new export)
+    are written from the export as assets/img/fig-<hash>.png instead of failing the build."""
+    if h in IMAGES:
+        return IMAGES[h]
+    full = next(k for k in TREE['images'] if k.startswith(h))
+    raw = base64.b64decode(TREE['images'][full])
+    name = 'fig-%s.%s' % (h, 'png' if raw[:8] == bytes([137, 80, 78, 71, 13, 10, 26, 10]) else 'jpg')
+    path = os.path.join(ROOT, 'assets', 'img', name)
+    if not os.path.exists(path):
+        open(path, 'wb').write(raw)
+    return name
+
 IMG_SIZE = {}
 for h, b in TREE['images'].items():
     import base64
@@ -842,7 +857,7 @@ def _emit(d, pd, m, pm, ctx, tag=None, extra_cls='', extra_attrs=''):
         if alt is None:
             alt = ''
         w, hh = IMG_SIZE.get(h, (n['w'], n['h']))
-        fname = IMAGES[h]
+        fname = image_file(h)
         prev = 'preview-' + fname
         if not ctx.dialog and os.path.exists(os.path.join(ROOT, 'assets', 'img', prev)):
             fname, (w, hh) = prev, (560, 436)   # 2x card thumbnail (tools/thumbs.sh)
