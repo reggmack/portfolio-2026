@@ -62,6 +62,7 @@ PAGES = [
 ]
 MENU_ID = '19:8081'
 SITE_URL = 'https://reggmack.github.io/portfolio-2026/'
+RESUME_PDF = 'RMCResume.pdf'   # Download PDF buttons on the Resume page
 
 # frame name (desktop or mobile) -> page file
 PAGE_OF = {}
@@ -1012,12 +1013,13 @@ def emit_interactive(d, pd, m, pm, cls, act, ctx, tag=None):
         btn = ' logo' if n['name'] == 'Logo' else ''
         if n['name'].startswith('Button /'):
             btn = ' btn ' + ('btn-dark' if solid_bg(n) == '#141414' else 'btn-navy' if solid_bg(n) == '#14365f' else 'btn-outline')
+        if kind == 'url' and 'Download' in label:
+            # the resume PDF is served from the site itself (Figma links the Drive copy)
+            return '<a class="%s%s" href="%s" aria-label="Download résumé (PDF)">%s</a>' % (
+                cls, btn, esc(page.rel(RESUME_PDF)), inner)
         if kind == 'url':
             nt = NEWTAB_NOTE if new_tab(href) else ''
             tgt = ' target="_blank" rel="noopener"' if new_tab(href) else ''
-            if 'Download' in label:
-                extra += ' aria-label="Download résumé (PDF)%s"' % (' (opens in new tab)' if tgt else '')
-                nt = ''
             return '<a class="%s%s" href="%s"%s%s>%s%s</a>' % (cls, btn, esc(href), tgt, extra, inner, nt)
         return '<a class="%s%s" href="%s"%s>%s</a>' % (cls, btn, esc(page.rel(href)), extra, inner)
     # several texts: card with one stretched link on its title

@@ -47,6 +47,10 @@ Rebuild without `FIGMA_DEBUG` before publishing.
 ## Deploy (GitHub Pages)
 
 Push the folder to a repo, then Settings → Pages → deploy from the branch root. `.nojekyll` is included.
+
+`RMCResume.pdf` is the file behind the Resume page's Download PDF button (`RESUME_PDF` in `tools/build.py`). It is
+exported from `DesktopRegRezRegRez-Nov26RMCResume-Nov26-web.docx`, a copy of the resume without the phone
+number, with a document title and alt text on the certification icons.
 `SITE_URL` in `tools/build.py` (used for canonical and `og:` URLs) is `https://reggmack.github.io/portfolio-2026/`. Change it
 if the site lives at a different address, then rebuild.
 
