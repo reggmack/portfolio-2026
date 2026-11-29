@@ -1,0 +1,9 @@
+index.html 1:10 19:5016
+resume.html 9:37 19:5733
+work/medicaid-portal-audits.html 14:864 19:5898
+work/meta-design-system.html 14:1144 19:6178
+work/hyatt-customer-journey.html 14:1405 19:6439
+work/cvs-accessibility-qa.html 14:2748 19:6798
+work/hilton-accessibility-program.html 14:1764 19:7050
+work/ai-code-accessibility-audit.html 14:2249 19:7294
+work/hilton-monitoring-plan.html 14:3184 19:7513

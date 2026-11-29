@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Schedule send — after accessibility fixes</title>
+<style>
+  body { font-family: system-ui, sans-serif; background: #f3f3f3; margin: 0; }
+  .btn { background: #2b59c3; color: #fff; border: 0; border-radius: 20px; padding: 10px 18px;
+         font: inherit; cursor: pointer; }
+  .btn-secondary { background: transparent; color: #2b59c3; }
+  /* Visible focus for every interactive element (2.4.7) */
+  :focus-visible { outline: 3px solid #14365f; outline-offset: 2px; }
+
+  dialog { border: 0; border-radius: 12px; width: 380px; padding: 24px; }
+  dialog::backdrop { background: rgba(0,0,0,.4); }
+  .close { position: absolute; top: 12px; right: 12px; width: 44px; height: 44px; border: 0;
+           background: none; font-size: 22px; color: #595959; border-radius: 22px; cursor: pointer; }
+  h2 { font-size: 20px; margin: 0 0 4px; }
+  .sub { color: #595959; font-size: 13px; margin: 0 0 16px; }   /* 7:1 on white (1.4.3) */
+
+  fieldset { border: 0; margin: 0; padding: 0; }
+  legend { font-weight: 600; margin-bottom: 8px; }
+  .option { display: flex; gap: 10px; align-items: center; padding: 12px 14px;
+            border: 1px solid #c4c4c4; border-radius: 8px; margin-bottom: 8px; cursor: pointer; }
+  /* Selected state is not color-only: radio dot + thicker border (1.4.1, 1.4.11) */
+  .option:has(input:checked) { border: 2px solid #2b59c3; background: #e8eefc; }
+  .option input { width: 18px; height: 18px; accent-color: #2b59c3; }
+
+  label.field { display: block; font-size: 14px; font-weight: 600; margin: 12px 0 4px; }
+  .hint { display: block; font-weight: 400; color: #595959; font-size: 12px; }
+  input[type=date], input[type=time] { width: 100%; box-sizing: border-box; padding: 10px;
+           border: 1px solid #767676; border-radius: 8px; font: inherit; }
+  .error { color: #b3261e; font-size: 13px; margin-top: 6px; }
+  .error::before { content: "⚠ "; }          /* icon + text, not color alone */
+  .actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
+</style>
+</head>
+<body>
+<main style="padding:40px">
+  <button type="button" class="btn" id="open">Schedule send</button>
+</main>
+
+<!-- Native modal dialog: focus moves in, background is inert, Esc closes (2.1.2, 2.4.3, 4.1.2) -->
+<dialog id="dlg" aria-labelledby="dlg-title" aria-describedby="dlg-desc">
+  <button type="button" class="close" id="x" aria-label="Close">&times;</button>
+  <h2 id="dlg-title">Schedule send</h2>
+  <p class="sub" id="dlg-desc">Pick when this email should be delivered.</p>
+
+  <form id="form" method="dialog" novalidate>
+    <fieldset>
+      <legend>Delivery time</legend>
+      <label class="option"><input type="radio" name="when" value="tom-am" checked> Tomorrow morning · 8:00 AM</label>
+      <label class="option"><input type="radio" name="when" value="tom-pm"> Tomorrow afternoon · 1:00 PM</label>
+      <label class="option"><input type="radio" name="when" value="mon-am"> Monday morning · 8:00 AM</label>
+      <label class="option"><input type="radio" name="when" value="custom"> Custom date and time</label>
+    </fieldset>
+
+    <div id="custom" hidden>
+      <label class="field" for="date">Date</label>
+      <input type="date" id="date" aria-describedby="date-err">
+      <label class="field" for="time">Time</label>
+      <input type="time" id="time">
+      <!-- Error is tied to the field and announced (3.3.1, 4.1.3) -->
+      <p class="error" id="date-err" role="alert" hidden>Choose a date for custom delivery.</p>
+    </div>
+
+    <div class="actions">
+      <button type="button" class="btn btn-secondary" id="cancel">Cancel</button>
+      <button type="submit" class="btn">Schedule</button>
+    </div>
+  </form>
+</dialog>
+
+<script>
+  const dlg = document.getElementById('dlg');
+  const opener = document.getElementById('open');
+  const custom = document.getElementById('custom');
+  const date = document.getElementById('date');
+  const err = document.getElementById('date-err');
+
+  opener.addEventListener('click', () => dlg.showModal());
+  document.getElementById('x').addEventListener('click', () => dlg.close());
+  document.getElementById('cancel').addEventListener('click', () => dlg.close());
+  // Return focus to the button that opened the dialog (2.4.3)
+  dlg.addEventListener('close', () => opener.focus());
+
+  document.querySelectorAll('input[name=when]').forEach(r =>
+    r.addEventListener('change', () => { custom.hidden = r.value !== 'custom' || !r.checked; }));
+
+  document.getElementById('form').addEventListener('submit', e => {
+    const isCustom = document.querySelector('input[name=when]:checked').value === 'custom';
+    if (isCustom && !date.value) {
+      e.preventDefault();
+      err.hidden = false;
+      date.setAttribute('aria-invalid', 'true');
+      date.focus();
+      return;
+    }
+    err.hidden = true;
+    date.removeAttribute('aria-invalid');
+  });
+</script>
+</body>
+</html>

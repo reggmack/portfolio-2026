@@ -1,0 +1,168 @@
+/* Base styles: reset, tokens, focus, interaction states, dialogs, menu.
+   Layout and type for each element come from generated.css (tools/build.py). */
+
+:root {
+  --ink: #141414;
+  --muted: #6b6b6b;
+  --bg: #f7f5f0;
+  --accent: #ff5a36;
+  --accent-text: #c2410c;
+  --line: #e2ded5;
+  --navy: #14365f;
+  --sans: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+  --mono: "Roboto Mono", ui-monospace, SFMono-Regular, Consolas, monospace;
+  /* Side padding: fluid between the two designed sizes, content max 1200px. */
+  --gutter: clamp(20px, 6vw, 120px);
+  --pad-x: max(var(--gutter), calc((100% - 1200px) / 2));
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; scroll-behavior: smooth; }
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--sans);
+  font-size: 1rem;
+  line-height: normal;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+  font-feature-settings: "calt" 1;
+}
+
+h1, h2, h3, h4, h5, h6, p, ul, ol, dl, dd, dt, figure, figcaption, blockquote, pre { margin: 0; font: inherit; }
+img { max-width: 100%; }
+a { color: inherit; text-decoration: none; }
+button {
+  font: inherit; color: inherit; background: none; border: 0; padding: 0; margin: 0;
+  text-align: left; cursor: pointer; -webkit-tap-highlight-color: transparent;
+}
+table { border-collapse: collapse; border-spacing: 0; }
+th { font-weight: inherit; text-align: left; }
+th, td { padding: 0; vertical-align: top; }
+.fig-table thead, .fig-table tbody { display: contents; }
+.list-reset { list-style: none; margin: 0; padding: 0; }
+ul.bullets { list-style: none; padding: 0; }
+ul.bullets li::before { content: "• "; content: "• " / ""; }
+.hx { margin: 0; font: inherit; }
+
+.visually-hidden {
+  position: absolute !important; width: 1px; height: 1px; margin: -1px; padding: 0;
+  overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; border: 0;
+}
+
+/* ---------- Skip link (Components / Skip link, State=Focused) */
+.skip-link {
+  position: absolute; left: 24px; top: 24px; z-index: 100;
+  padding: 12px 20px; border-radius: 8px;
+  background: var(--ink); color: #fff;
+  font-weight: 500; font-size: 0.9375rem;
+  transform: translateY(-200%);
+}
+.skip-link:focus { transform: none; }
+main:focus { outline: none; }
+
+/* ---------- Focus: 3px #C2410C ring, 2px gap, keyboard only */
+:focus-visible { outline: 3px solid var(--accent-text); outline-offset: 2px; }
+:focus:not(:focus-visible) { outline: none; }
+footer :focus-visible { outline-color: var(--accent); }
+.table-scroll:focus-visible { outline-offset: 4px; }
+
+/* ---------- Buttons (Interaction states sheet) */
+.btn { transition: background-color .15s ease; }
+.btn-dark:hover { background-color: #3a3a3a; }
+.btn-dark:active { background-color: #000; }
+.btn-navy:hover { background-color: #1f4e85; }
+.btn-navy:active { background-color: #0c2340; }
+.btn-outline:hover { background-color: #ede9e1; }
+.btn-outline:active { background-color: var(--line); }
+
+/* ---------- Text links: hover underlines, pressed turns accent */
+.site-nav a:not(.btn), footer a, main a:not(.btn):not(.stretch):not(.logo), .site-menu p a {
+  text-underline-offset: 3px; text-decoration-thickness: 1px;
+}
+.site-nav a:not(.btn):hover, footer a:hover, main a:not(.btn):not(.stretch):not(.logo):hover, .site-menu p a:hover { text-decoration: underline; }
+.site-nav a:not(.btn):active, main a:not(.btn):not(.stretch):not(.logo):active { color: var(--accent-text); }
+footer a:active { color: var(--accent); }
+/* bigger targets without changing the layout */
+.site-nav a:not(.btn) { padding-block: 12px; margin-block: -12px; }
+footer a { padding-block: 8px; margin-block: -8px; }
+
+/* ---------- Cards: whole card is one link/button on its title */
+.card-link { position: relative; transition: transform .2s ease, box-shadow .2s ease, background-color .15s ease; }
+.card-link .stretch { color: inherit; font: inherit; text-align: inherit; }
+.card-link .stretch::after { content: ""; position: absolute; inset: 0; border-radius: inherit; z-index: 1; }
+.card-link .stretch:focus-visible { outline: none; }
+.card-link:has(.stretch:focus-visible) { outline: 3px solid var(--accent-text); outline-offset: 2px; }
+/* Project cards: the title, category and year stay aligned to the thumbnail's edges.
+   The hover panel and focus ring are drawn --card-pad outside the content, so they
+   never touch the text or the image. */
+.card-project { --card-pad: 16px; border-radius: 16px; isolation: isolate; }
+.card-project::before {
+  content: ""; position: absolute; inset: calc(var(--card-pad) * -1); z-index: -1;
+  border-radius: calc(16px + var(--card-pad));
+  background-color: var(--bg); box-shadow: 0 8px 24px rgba(20,20,20,.12);
+  opacity: 0; transition: opacity .2s ease;
+}
+.card-project .stretch::after { inset: calc(var(--card-pad) * -1); border-radius: calc(16px + var(--card-pad)); }
+.card-project:hover { transform: translateY(-4px); }
+.card-project:hover::before { opacity: 1; }
+.card-project:has(.stretch:focus-visible) { outline-offset: var(--card-pad); border-radius: calc(16px + var(--card-pad)); }
+.card-project:hover .stretch { text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; }
+@media (max-width: 767.98px) { .card-project { --card-pad: 12px; } }
+.card-project:active { opacity: .85; }
+.card-lift:hover { transform: translateY(-4px); box-shadow: 0 8px 24px rgba(20,20,20,.12); }
+.card-lift:active { opacity: .85; }
+.card-tint:hover { background-color: #ede9e1; }
+.card-tint:active { background-color: var(--line); }
+.card-text:hover .stretch { text-decoration: underline; text-underline-offset: 3px; }
+.card-text:active .stretch { color: var(--accent-text); }
+
+/* ---------- Dialogs: <dialog> + showModal() */
+.site-dialog {
+  border: 0; margin: auto; color: var(--ink);
+  width: min(90vw, 1040px); max-width: none; max-height: 90vh; overflow: auto;
+  overscroll-behavior: contain;
+}
+.site-dialog:not([open]) { display: none !important; }
+.site-dialog::backdrop { background: rgba(20, 20, 20, .6); }
+.site-dialog img { height: auto; }
+
+/* ---------- Mobile menu (disclosure, not modal) */
+.menu-button { cursor: pointer; }
+.site-menu { position: fixed; top: 0; left: 0; right: 0; z-index: 50; max-height: 100vh; overflow: auto; }
+.menu-scrim { position: fixed; inset: 0; z-index: 40; background: rgba(20, 20, 20, .5); }
+[hidden] { display: none !important; }
+.menu-list { list-style: none; margin: 0; padding: 0; }
+.menu-list > li { align-self: stretch; }
+.menu-link:hover { background-color: #ede9e1; padding-inline: 12px; border-radius: 4px; }
+.menu-link:active { background-color: var(--line); }
+.menu-link[aria-current="page"] { box-shadow: inset 4px 0 0 var(--accent-text); padding-left: 16px; }
+@media (min-width: 768px) {
+  .site-menu, .menu-scrim { display: none !important; }
+}
+
+/* ---------- Work-sample tables keep their columns and scroll sideways on mobile */
+.table-scroll { max-width: 100%; }
+.scroll-hint.is-hidden { display: none !important; }
+
+@media (max-width: 767.98px) {
+  .site-dialog { width: calc(100vw - 32px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after { transition: none !important; animation: none !important; }
+  .card-project:hover, .card-lift:hover { transform: none; }
+}
+
+/* Text that is one line in Figma stays one line near the designed width
+   (Chrome's Inter renders a hair wider than Figma's in a few labels). */
+@media (min-width: 1360px) { .nw-wide { white-space: nowrap; } }
+
+/* Figma breaks a line only when the text is wider than its box; Chrome can break
+   at an exact fit because of sub-pixel rounding. One extra pixel of line room avoids that. */
+p, h1, h2, h3, h4, dt, dd, figcaption { margin-inline-end: -1px; }

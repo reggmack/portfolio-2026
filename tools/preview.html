@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Portfolio preview</title>
+<style>
+  :root { --bg: #e9e6df; --ink: #141414; --muted: #6b6b6b; --line: #d6d1c6; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 14px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  header { position: sticky; top: 0; z-index: 2; display: flex; flex-wrap: wrap; gap: 12px 20px; align-items: center;
+           padding: 12px 20px; background: #fff; border-bottom: 1px solid var(--line); }
+  h1 { margin: 0; font-size: 15px; font-weight: 600; }
+  label { display: flex; gap: 8px; align-items: center; color: var(--muted); }
+  select, button { font: inherit; padding: 6px 10px; border: 1px solid var(--line); border-radius: 8px; background: #fff; color: var(--ink); }
+  button { cursor: pointer; }
+  button:focus-visible, select:focus-visible { outline: 3px solid #c2410c; outline-offset: 2px; }
+  main { display: flex; gap: 32px; align-items: flex-start; padding: 24px 20px 40px; }
+  figure { margin: 0; flex: none; }
+  figcaption { margin-bottom: 8px; font-weight: 600; }
+  figcaption span { font-weight: 400; color: var(--muted); }
+  .screen { background: #fff; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; box-shadow: 0 8px 24px rgba(0,0,0,.08); }
+  .desk .screen { width: calc(1440px * var(--s)); height: calc(900px * var(--s)); }
+  .desk iframe { width: 1440px; height: 900px; transform: scale(var(--s)); transform-origin: 0 0; }
+  .mob .screen { width: 390px; height: 844px; border-radius: 28px; }
+  iframe { border: 0; display: block; }
+  .mob iframe { width: 390px; height: 844px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Portfolio preview</h1>
+  <label>Page
+    <select id="page">
+      <option value="index.html">Home</option>
+      <option value="resume.html">Resume</option>
+      <option value="work/medicaid-portal-audits.html">Medicaid Portal Accessibility Audits</option>
+      <option value="work/meta-design-system.html">Meta Design System Accessibility</option>
+      <option value="work/hyatt-customer-journey.html">Hyatt Customer Journey Compliance</option>
+      <option value="work/cvs-accessibility-qa.html">CVS Accessibility in QA</option>
+      <option value="work/hilton-accessibility-program.html">Hilton Enterprise Accessibility Program</option>
+      <option value="work/ai-code-accessibility-audit.html">AI-Generated Code Accessibility Audit</option>
+      <option value="work/hilton-monitoring-plan.html">Hilton Compliance &amp; Monitoring Plan</option>
+    </select>
+  </label>
+  <button type="button" id="open">Open desktop page full size ↗</button>
+</header>
+<main>
+  <figure class="desk">
+    <figcaption>Desktop <span>1440 × 900, shown scaled</span></figcaption>
+    <div class="screen"><iframe id="d" title="Desktop version"></iframe></div>
+  </figure>
+  <figure class="mob">
+    <figcaption>Mobile <span>390 × 844</span></figcaption>
+    <div class="screen"><iframe id="m" title="Mobile version"></iframe></div>
+  </figure>
+</main>
+<script>
+  var sel = document.getElementById('page');
+  function fit() {
+    // scale the 1440px desktop frame to the space left beside the phone
+    var s = Math.min(1, Math.max(0.3, (innerWidth - 390 - 32 - 40 - 4) / 1440));
+    document.documentElement.style.setProperty('--s', s);
+  }
+  function load() {
+    var url = '../' + sel.value;
+    document.getElementById('d').src = url;
+    document.getElementById('m').src = url;
+    try { localStorage.setItem('preview-page', sel.value); } catch (e) {}
+  }
+  try { var saved = localStorage.getItem('preview-page'); if (saved) sel.value = saved; } catch (e) {}
+  sel.addEventListener('change', load);
+  document.getElementById('open').addEventListener('click', function () { window.open('../' + sel.value, '_blank'); });
+  addEventListener('resize', fit);
+  fit(); load();
+</script>
+</body>
+</html>

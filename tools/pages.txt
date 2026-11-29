@@ -1,0 +1,9 @@
+index.html 001-Home-Desktop 6707 049-Home-Mobile 8264
+resume.html 003-Resume-Desktop 3937 050-Resume-Mobile 6108
+work/medicaid-portal-audits.html 023-Case-study-Medicaid-Portal-Accessibility-Audits 4745 051-Case-study-Medicaid-Portal-Accessibility-Audits-Mobile 7141
+work/meta-design-system.html 025-Case-study-Meta-Design-System-Accessibility 4794 052-Case-study-Meta-Design-System-Accessibility-Mobile 7209
+work/hyatt-customer-journey.html 027-Case-study-Hyatt-Customer-Journey-Compliance 4690 053-Case-study-Hyatt-Customer-Journey-Compliance-Mobile 7277
+work/cvs-accessibility-qa.html 029-Case-study-CVS-Accessibility-in-QA 4732 054-Case-study-CVS-Accessibility-in-QA-Mobile 7191
+work/hilton-accessibility-program.html 031-Case-study-Hilton-Enterprise-Accessibility-Program 4686 055-Case-study-Hilton-Enterprise-Accessibility-Program-Mobile 6994
+work/ai-code-accessibility-audit.html 033-Case-study-AI-Generated-Code-Accessibility-Audit 4615 056-Case-study-AI-Generated-Code-Accessibility-Audit-Mobile 7167
+work/hilton-monitoring-plan.html 035-Case-study-Hilton-Compliance-Monitoring-Plan 7040 057-Case-study-Hilton-Compliance-Monitoring-Plan-Mobile 10484
