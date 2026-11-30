@@ -29,6 +29,6 @@ for (let i = 0; i < 40; i++) {
 }
 const r = await ev(`(() => { const b = document.activeElement.getBoundingClientRect(); return { x: b.left, y: b.top + scrollY, w: b.width, h: b.height, text: document.activeElement.textContent.trim() }; })()`);
 console.log('focused:', r.text);
-const shot = await send('Page.captureScreenshot', { format: 'png', clip: { x: Math.max(0, r.x - 20), y: Math.max(0, r.y - 20), width: r.w + 40, height: r.h + 40, scale: 1 } });
+const shot = await send('Page.captureScreenshot', { format: 'png', clip: { x: Math.max(0, r.x - 20), y: Math.max(0, r.y - 20), width: r.w + 40, height: r.h + 60, scale: 1 }, captureBeyondViewport: true });
 fs.writeFileSync(out, Buffer.from(shot.data, 'base64'));
 ws.close(); chrome.kill();
